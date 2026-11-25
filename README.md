@@ -1,17 +1,20 @@
 # Internship Tracking and Evaluation System
 
-Phase 1 establishes the foundation of the Java/OOT project:
+The system is a Java/Swing internship lifecycle application backed by MongoDB.
+The first complete workflow includes:
 
 - abstract `User` model with `Student`, `Faculty`, `IndustrySupervisor`, and
   `Administrator` subclasses
-- role-aware authentication using an in-memory credential store
-- Swing login screen
-- role-specific dashboard placeholders
+- role-aware authentication with PBKDF2 password hashes
+- MongoDB persistence for users and internships
+- faculty internship review with approval/rejection feedback
+- first-run demo data seeding
+- role-specific dashboards and navigation
 - validation and authentication exceptions
 
-Later phases will add internship registration, documents, progress reports,
-feedback, evaluation, administration, reporting, and the remaining syllabus
-concepts. Those modules are intentionally not implemented in Phase 1.
+The student document, progress-report, industry feedback, evaluation, and
+administrator management screens remain the next implementation slices. They
+should use the same repository/service boundary already established here.
 
 ## Project structure
 
@@ -32,18 +35,22 @@ test/
 ## Requirements
 
 - Java 11 or newer
+- Maven 3.8 or newer
+- MongoDB 6 or newer running on `mongodb://localhost:27017`
 
-## Compile
+The connection can be changed with `MONGODB_URI`; the database name defaults
+to `internship_tracking` and can be changed with `MONGODB_DATABASE`.
+
+## Build
 
 ```bash
-mkdir -p out
-javac -d out $(find src test -name '*.java')
+mvn test
 ```
 
 ## Run
 
 ```bash
-java -cp out com.internshiptracking.main.Application
+mvn exec:java -Dexec.mainClass=com.internshiptracking.main.Application
 ```
 
 The application opens the Swing login screen. Phase 1 demo credentials are:
@@ -55,13 +62,13 @@ The application opens the Swing login screen. Phase 1 demo credentials are:
 | Industry Supervisor | `supervisor1` | `supervisor123` |
 | Administrator | `admin1` | `admin123` |
 
-These credentials are demonstration data only. Persistence and secure password
-storage are intentionally deferred to a later phase.
+These accounts are created only when the MongoDB collections are empty and are
+intended for local evaluation. Passwords are stored as salted PBKDF2 hashes.
 
 ## Run the Phase 1 checks
 
 ```bash
-java -cp out com.internshiptracking.services.AuthenticationServiceTest
+mvn -q -DskipTests=false test
 ```
 
 ## Frontend explanation
@@ -183,5 +190,22 @@ It does not yet include:
 - Complete administrator management screens
 - Reports generated from persistent records
 
-Those screens should be connected to future services and repositories in later
-phases rather than replacing the current role and authentication structure.
+The faculty **Student Internships** navigation item is now backed by MongoDB:
+submitted internships can be approved or rejected with feedback, and the
+decision is persisted immediately. The seeded faculty login is
+`faculty1` / `faculty123`; the seeded student internship appears as
+`SUBMITTED`.
+
+The student dashboard now supports registering document metadata and
+submitting progress reports. The industry supervisor dashboard supports
+submitting a validated 1-to-5 rating and written feedback for assigned
+internships. These records are stored in the `documents`,
+`progress_reports`, and `supervisor_feedback` MongoDB collections.
+
+The student **My Internship** module now supports registering multiple
+internships with company, title, and date validation. Students can see
+faculty decisions and feedback for each registration. Faculty can review every
+internship, approve or reject submitted registrations, inspect linked
+documents and progress reports, and verify pending documents. Documents and
+reports are linked to the student's selected internship rather than a fixed
+demo record.

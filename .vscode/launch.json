@@ -1,0 +1,17 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Run Internship Tracking System",
+            "request": "launch",
+            "mainClass": "com.internshiptracking.main.Application",
+            "projectName": "internship-tracking-system",
+            "classPaths": [
+                "$Auto",
+                "${workspaceFolder}/target/classes",
+                "${workspaceFolder}/target/dependency/*"
+            ]
+        }
+    ]
+}

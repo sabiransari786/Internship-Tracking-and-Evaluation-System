@@ -3,6 +3,7 @@ package com.internshiptracking.gui;
 import com.internshiptracking.exceptions.AuthenticationException;
 import com.internshiptracking.model.User;
 import com.internshiptracking.services.AuthenticationService;
+import com.internshiptracking.services.MongoConnection;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -23,12 +24,18 @@ public class LoginFrame extends JFrame {
     private static final long serialVersionUID = 1L;
 
     private final AuthenticationService authenticationService;
+    private final MongoConnection connection;
     private final JTextField usernameField = new JTextField(18);
     private final JPasswordField passwordField = new JPasswordField(18);
 
     public LoginFrame(AuthenticationService authenticationService) {
+        this(authenticationService, null);
+    }
+
+    public LoginFrame(AuthenticationService authenticationService, MongoConnection connection) {
         super("Internship Tracking and Evaluation System - Login");
         this.authenticationService = authenticationService;
+        this.connection = connection;
         buildInterface();
     }
 
@@ -78,7 +85,7 @@ public class LoginFrame extends JFrame {
                     usernameField.getText(),
                     new String(passwordField.getPassword()));
             dispose();
-            new DashboardFrame(user).setVisible(true);
+            new DashboardFrame(user, connection).setVisible(true);
         } catch (AuthenticationException exception) {
             JOptionPane.showMessageDialog(
                     this, exception.getMessage(), "Login failed", JOptionPane.ERROR_MESSAGE);

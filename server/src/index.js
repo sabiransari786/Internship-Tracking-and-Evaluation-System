@@ -15,6 +15,10 @@ app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }));
 app.use(express.json({ limit: "1mb" }));
 const id = () => crypto.randomUUID();
 const secret = () => process.env.JWT_SECRET || "development-secret";
+const publicUser = user => ({
+  id: user.userId, fullName: user.fullName, role: user.role,
+  username: user.username, email: user.email
+});
 const tokenFor = user => jwt.sign(
   { id: user.userId, username: user.username, role: user.role, fullName: user.fullName },
   secret(), { expiresIn: "8h" }
@@ -31,13 +35,40 @@ const fail = (res, error) => res.status(error.name === "ValidationError" ? 400 :
 const notify = async (recipientId, title, message) => Notification.create({ notificationId: id(), recipientId, title, message });
 
 app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
+app.post("/api/auth/register", async (req, res) => {
+  try {
+    const { fullName, email, username, password, department, enrollmentNumber } = req.body || {};
+    if (
+      typeof fullName !== "string" || !fullName.trim() ||
+      typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+      typeof username !== "string" || !username.trim() ||
+      typeof password !== "string" || password.length < 8
+    ) {
+      return res.status(400).json({ message: "Enter your name, a valid email, a username, and a password of at least 8 characters." });
+    }
+    const user = await User.create({
+      userId: id(),
+      fullName: fullName.trim(),
+      email: email.trim(),
+      username: username.trim(),
+      passwordHash: await bcrypt.hash(password, 12),
+      role: "STUDENT",
+      department: typeof department === "string" ? department.trim() : undefined,
+      enrollmentNumber: typeof enrollmentNumber === "string" ? enrollmentNumber.trim() : undefined
+    });
+    res.status(201).json({ token: tokenFor(user), user: publicUser(user) });
+  } catch (e) {
+    if (e.code === 11000) return res.status(409).json({ message: "That username is already in use." });
+    fail(res, e);
+  }
+});
 app.post("/api/auth/login", async (req, res) => {
   try {
     const user = await User.findOne({ username: req.body.username });
     if (!user || !user.active || !(await bcrypt.compare(req.body.password || "", user.passwordHash))) {
       return res.status(401).json({ message: "Invalid username or password." });
     }
-    res.json({ token: tokenFor(user), user: { id: user.userId, fullName: user.fullName, role: user.role, username: user.username, email: user.email } });
+    res.json({ token: tokenFor(user), user: publicUser(user) });
   } catch (e) { fail(res, e); }
 });
 app.get("/api/me", auth(), async (req, res) => res.json(await User.findOne({ userId: req.user.id }).select("-passwordHash")));

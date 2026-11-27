@@ -15,18 +15,39 @@ async function api(path, options = {}) {
 const json = body => ({ method: "POST", body: JSON.stringify(body) });
 
 function Login({ onLogin }) {
+  const [mode, setMode] = useState("login");
   const [values, setValues] = useState({ username: "student1", password: "student123" });
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   async function submit(event) {
     event.preventDefault();
-    try { onLogin(await api("/auth/login", json(values))); } catch (e) { setError(e.message); }
+    setError("");
+    setSubmitting(true);
+    try { onLogin(await api(`/auth/${mode === "register" ? "register" : "login"}`, json(values))); }
+    catch (e) { setError(e.message); }
+    finally { setSubmitting(false); }
+  }
+  function switchMode() {
+    const registering = mode === "login";
+    setMode(registering ? "register" : "login");
+    setValues(registering
+      ? { fullName: "", email: "", username: "", password: "", department: "", enrollmentNumber: "" }
+      : { username: "student1", password: "student123" });
+    setError("");
   }
   return <main className="login"><form className="panel login-panel" onSubmit={submit}>
-    <p className="eyebrow">INTERNSHIPHUB</p><h1>Welcome back</h1><p>Track internships, reports, evaluations, and approvals.</p>
-    <label>Username<input value={values.username} onChange={e => setValues({ ...values, username: e.target.value })}/></label>
-    <label>Password<input type="password" value={values.password} onChange={e => setValues({ ...values, password: e.target.value })}/></label>
-    {error && <div className="error">{error}</div>}<button>Sign in</button>
-    <small>Demo passwords: student123</small>
+    <p className="eyebrow">INTERNSHIPHUB</p><h1>{mode === "login" ? "Welcome back" : "Create account"}</h1>
+    <p>{mode === "login" ? "Track internships, reports, evaluations, and approvals." : "Sign up as a student to start tracking your internships."}</p>
+    {mode === "register" && <>
+      <label>Full name<input required autoComplete="name" value={values.fullName} onChange={e => setValues({ ...values, fullName: e.target.value })}/></label>
+      <label>Email<input required type="email" autoComplete="email" value={values.email} onChange={e => setValues({ ...values, email: e.target.value })}/></label>
+      <label>Department (optional)<input value={values.department} onChange={e => setValues({ ...values, department: e.target.value })}/></label>
+      <label>Enrollment number (optional)<input value={values.enrollmentNumber} onChange={e => setValues({ ...values, enrollmentNumber: e.target.value })}/></label>
+    </>}
+    <label>Username<input required autoComplete="username" value={values.username} onChange={e => setValues({ ...values, username: e.target.value })}/></label>
+    <label>Password<input required type="password" minLength={mode === "register" ? 8 : undefined} autoComplete={mode === "register" ? "new-password" : "current-password"} value={values.password} onChange={e => setValues({ ...values, password: e.target.value })}/></label>
+    {error && <div className="error">{error}</div>}<button disabled={submitting}>{submitting ? "Please wait..." : mode === "login" ? "Sign in" : "Create student account"}</button>
+    <p className="auth-switch">{mode === "login" ? "New student?" : "Already have an account?"} <button type="button" className="text-button" onClick={switchMode}>{mode === "login" ? "Sign up" : "Sign in"}</button></p>
   </form></main>;
 }
 

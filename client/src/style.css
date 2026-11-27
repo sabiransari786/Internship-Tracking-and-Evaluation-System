@@ -36,6 +36,8 @@ textarea { min-height: 100px; resize: vertical; }
 .login-panel p:not(.eyebrow) { margin: -4px 0 9px; color: var(--muted); line-height: 1.5; }
 .login-panel label, .stack label { display: grid; gap: 7px; color: #47546c; font-size: 13px; font-weight: 700; }
 .login-panel small { color: var(--muted); text-align: center; }
+.login-panel .auth-switch { margin: 0; text-align: center; font-size: 13px; }
+.login-panel .auth-switch button { display: inline; }
 .eyebrow { margin: 0; color: var(--blue); font-size: 11px; font-weight: 800; letter-spacing: 1.8px; }
 .error { margin-bottom: 18px; border: 1px solid #f4cdd0; border-radius: 9px; padding: 12px 14px; color: #a93642; background: #fff3f3; }
 
